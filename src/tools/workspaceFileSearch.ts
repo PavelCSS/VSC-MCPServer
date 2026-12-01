@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { z } from 'zod';
-import { resolveScopeFolder } from './scope';
+import { resolveScopeFolderOrDefault } from './scope';
 
 export const workspaceFileSearchSchema = z.object({
     pattern: z.string().describe('Glob pattern to search for files (e.g., "**/*.ts", "test/**")'),
@@ -15,7 +15,7 @@ export const workspaceFileSearchSchema = z.object({
     workspacePath: z
         .string()
         .optional()
-        .describe('Restrict results to the workspace folder containing this path'),
+        .describe('Workspace folder to search; pass the session cwd. Defaults to the focused folder'),
 });
 
 export interface FileSearchResult {
@@ -38,7 +38,7 @@ export async function searchWorkspaceFiles(
 
     const excludePattern = params.exclude || undefined;
 
-    const scope = resolveScopeFolder(params.workspacePath);
+    const scope = resolveScopeFolderOrDefault(params.workspacePath);
     const files = await vscode.workspace.findFiles(
         scope ? new vscode.RelativePattern(scope, params.pattern) : params.pattern,
         excludePattern,

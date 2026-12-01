@@ -3,7 +3,7 @@ import * as path from 'path';
 import { spawn } from 'child_process';
 import * as vscode from 'vscode';
 import { z } from 'zod';
-import { resolveScopeFolder } from './scope';
+import { resolveScopeFolderOrDefault } from './scope';
 
 export const workspaceTextSearchSchema = z.object({
     query: z.string().describe('Text or regex pattern to search for'),
@@ -27,7 +27,7 @@ export const workspaceTextSearchSchema = z.object({
     workspacePath: z
         .string()
         .optional()
-        .describe('Restrict the search to the workspace folder containing this path'),
+        .describe('Workspace folder to search; pass the session cwd. Defaults to the focused folder'),
 });
 
 export interface TextSearchResult {
@@ -335,8 +335,8 @@ export async function searchWorkspaceText(
 
     const maxResults = params.maxResults || DEFAULT_MAX_RESULTS;
     const limit = maxResults + 1;
-    const scope = resolveScopeFolder(params.workspacePath);
-    const folders = scope ? [scope] : workspaceFolders;
+    const scope = resolveScopeFolderOrDefault(params.workspacePath);
+    const folders = scope ? [scope] : [workspaceFolders[0]];
     const rg = findRipgrep(vscode.env.appRoot);
     let raw: RawMatch[] = [];
 

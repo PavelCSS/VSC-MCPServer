@@ -158,7 +158,7 @@ registerTool(
 
 registerTool(
     'workspace_symbols',
-    'Search for symbols across the entire workspace',
+    'Search for symbols in one workspace folder; pass the session cwd as workspacePath',
     workspaceSymbolsSchema,
     getWorkspaceSymbols as (params: Record<string, unknown>) => Promise<unknown>
 );
@@ -186,7 +186,7 @@ registerTool(
 
 registerTool(
     'diagnostics',
-    'Get diagnostic problems (errors, warnings) for a file or the entire workspace',
+    'Get diagnostic problems (errors, warnings) for a file or one workspace folder; pass the session cwd as workspacePath',
     diagnosticsSchema,
     getDiagnostics as (params: Record<string, unknown>) => Promise<unknown>
 );
@@ -284,14 +284,14 @@ registerTool(
 
 registerTool(
     'search_workspace_files',
-    'Search for files in the workspace using glob patterns',
+    'Search for files in one workspace folder using glob patterns; pass the session cwd as workspacePath',
     workspaceFileSearchSchema,
     searchWorkspaceFiles as (params: Record<string, unknown>) => Promise<unknown>
 );
 
 registerTool(
     'search_workspace_text',
-    'Search for text or regex patterns across the workspace (like Ctrl+Shift+F)',
+    'Search for text or regex patterns in one workspace folder; pass the session cwd as workspacePath',
     workspaceTextSearchSchema,
     searchWorkspaceText as (params: Record<string, unknown>) => Promise<unknown>
 );

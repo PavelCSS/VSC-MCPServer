@@ -22,3 +22,12 @@ export function resolveScopeFolder(workspacePath: string | undefined): vscode.Wo
     );
     return match?.folder;
 }
+
+export function resolveScopeFolderOrDefault(workspacePath: string | undefined): vscode.WorkspaceFolder | undefined {
+    const explicit = resolveScopeFolder(workspacePath);
+    if (explicit) {
+        return explicit;
+    }
+    const active = vscode.window?.activeTextEditor?.document.uri;
+    return (active && vscode.workspace.getWorkspaceFolder?.(active)) || vscode.workspace.workspaceFolders?.[0];
+}

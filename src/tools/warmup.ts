@@ -3,8 +3,6 @@ import * as vscode from 'vscode';
 import { matchFolder } from './scope';
 import { noteOpened, takeFreshlyOpened } from './openTracker';
 
-const MAX_PROJECTS = 20;
-const TIME_BUDGET_MS = 5000;
 const RETRY_DELAY_MS = 1500;
 const POLL_INTERVAL_MS = 1000;
 const POLL_ATTEMPTS = 30;
@@ -14,14 +12,6 @@ export const LOADING_WARNING =
 const EXCLUDE = '**/{node_modules,build,dist,.git}/**';
 
 const warmedFolders = new Set<string>();
-
-export function selectProjectDirs(tsconfigPaths: string[], max: number = MAX_PROJECTS): string[] {
-    const dirs = new Set<string>();
-    for (const p of tsconfigPaths) {
-        dirs.add(path.dirname(p));
-    }
-    return Array.from(dirs).sort().slice(0, max);
-}
 
 export interface WarmupTarget {
     uri?: vscode.Uri;
@@ -93,33 +83,16 @@ async function warmProject(uri: vscode.Uri): Promise<boolean> {
     }
 }
 
-async function warmFolder(folder: vscode.WorkspaceFolder, deadline: number): Promise<boolean> {
-    const configs = await vscode.workspace.findFiles(
-        new vscode.RelativePattern(folder, '**/tsconfig.json'),
-        EXCLUDE,
-        200
-    );
-    let opened = false;
-    for (const dir of selectProjectDirs(configs.map((c) => c.fsPath))) {
-        if (Date.now() > deadline) {
-            break;
-        }
-        const sources = await vscode.workspace.findFiles(
-            new vscode.RelativePattern(dir, '**/*.{ts,tsx}'),
-            `{${EXCLUDE},**/*.d.ts}`,
-            1
-        );
-        if (sources.length > 0) {
-            try {
-                await vscode.workspace.openTextDocument(sources[0]);
-                noteOpened(sources[0].toString(), false);
-                opened = true;
-            } catch {
-                // unreadable file: skip
-            }
-        }
+async function warmRootProject(folder: vscode.WorkspaceFolder): Promise<boolean> {
+    if (!(await fileExists(path.join(folder.uri.fsPath, 'tsconfig.json')))) {
+        return false;
     }
-    return opened;
+    const sources = await vscode.workspace.findFiles(
+        new vscode.RelativePattern(folder, '*.{ts,tsx}'),
+        `{${EXCLUDE},**/*.d.ts}`,
+        1
+    );
+    return sources.length > 0 ? warmProject(sources[0]) : false;
 }
 
 export async function warmUpWorkspace(target: WarmupTarget = {}): Promise<boolean> {
@@ -148,7 +121,7 @@ export async function warmUpWorkspace(target: WarmupTarget = {}): Promise<boolea
         if (target.uri) {
             return projectDir ? await warmProject(target.uri) : false;
         }
-        return await warmFolder(match.folder, Date.now() + TIME_BUDGET_MS);
+        return await warmRootProject(match.folder);
     } catch {
         return false;
     }

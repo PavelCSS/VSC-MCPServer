@@ -63,7 +63,11 @@ describe('Workspace File Search Tool', () => {
 
             await searchWorkspaceFiles({ pattern: '**/*.ts', maxResults: 50 });
 
-            expect(mockVscode.workspace.findFiles).toHaveBeenCalledWith('**/*.ts', undefined, 50);
+            expect(mockVscode.workspace.findFiles).toHaveBeenCalledWith(
+                expect.objectContaining({ base: mockVscode.workspace.workspaceFolders[0], pattern: '**/*.ts' }),
+                undefined,
+                50
+            );
         });
 
         it('should pass exclude pattern', async () => {
@@ -72,10 +76,26 @@ describe('Workspace File Search Tool', () => {
             await searchWorkspaceFiles({ pattern: '**/*.ts', exclude: '**/node_modules/**' });
 
             expect(mockVscode.workspace.findFiles).toHaveBeenCalledWith(
-                '**/*.ts',
+                expect.objectContaining({ base: mockVscode.workspace.workspaceFolders[0], pattern: '**/*.ts' }),
                 '**/node_modules/**',
                 1000
             );
+        });
+
+        it('should scope the search to the folder of workspacePath', async () => {
+            const other = { uri: MockUri.file('/other/ws'), name: 'other' };
+            const original = mockVscode.workspace.workspaceFolders;
+            mockVscode.workspace.workspaceFolders = [...original, other];
+            mockVscode.workspace.findFiles.mockResolvedValue([]);
+
+            await searchWorkspaceFiles({ pattern: '**/*.ts', workspacePath: '/other/ws/pkg' });
+
+            expect(mockVscode.workspace.findFiles).toHaveBeenCalledWith(
+                expect.objectContaining({ base: other, pattern: '**/*.ts' }),
+                undefined,
+                1000
+            );
+            mockVscode.workspace.workspaceFolders = original;
         });
 
         it('should return empty array when no workspace is open', async () => {

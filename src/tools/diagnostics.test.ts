@@ -57,8 +57,8 @@ describe('Diagnostics Tool', () => {
         });
 
         it('should return all workspace diagnostics when no uri provided', async () => {
-            const file1Uri = MockUri.file('/test/file1.ts');
-            const file2Uri = MockUri.file('/test/file2.ts');
+            const file1Uri = MockUri.file('/test/workspace/file1.ts');
+            const file2Uri = MockUri.file('/test/workspace/file2.ts');
 
             const mockDiagnosticEntries: [MockUri, MockDiagnostic[]][] = [
                 [

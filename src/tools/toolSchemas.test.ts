@@ -48,4 +48,14 @@ describe('zodToJsonSchema', () => {
         expect(props('find_references').includeDeclaration.type).toBe('boolean');
         expect(props('open_folder').newWindow.type).toBe('boolean');
     });
+
+    it('should expose an optional workspacePath on workspace-wide tools', () => {
+        for (const name of ['workspace_symbols', 'diagnostics', 'search_workspace_files', 'search_workspace_text']) {
+            const tool = getAllTools().find((t) => t.name === name)!;
+            const props = tool.inputSchema.properties as Record<string, { type: string }>;
+            expect(props.workspacePath.type).toBe('string');
+            expect(tool.inputSchema.required ?? []).not.toContain('workspacePath');
+            expect(tool.description).toContain('workspacePath');
+        }
+    });
 });

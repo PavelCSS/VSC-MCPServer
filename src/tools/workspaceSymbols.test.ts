@@ -41,7 +41,7 @@ describe('Workspace Symbols Tool', () => {
                     name: 'MyClass',
                     kind: mockVscode.SymbolKind.Class,
                     location: {
-                        uri: MockUri.file('/test/file1.ts'),
+                        uri: MockUri.file('/test/workspace/file1.ts'),
                         range: new MockRange(new MockPosition(0, 0), new MockPosition(10, 0)),
                     },
                     containerName: 'module',
@@ -50,7 +50,7 @@ describe('Workspace Symbols Tool', () => {
                     name: 'MyOtherClass',
                     kind: mockVscode.SymbolKind.Class,
                     location: {
-                        uri: MockUri.file('/test/file2.ts'),
+                        uri: MockUri.file('/test/workspace/file2.ts'),
                         range: new MockRange(new MockPosition(5, 0), new MockPosition(15, 0)),
                     },
                 },
@@ -71,7 +71,7 @@ describe('Workspace Symbols Tool', () => {
                 name: `Symbol${i}`,
                 kind: mockVscode.SymbolKind.Function,
                 location: {
-                    uri: MockUri.file('/test/file.ts'),
+                    uri: MockUri.file('/test/workspace/file.ts'),
                     range: new MockRange(new MockPosition(i, 0), new MockPosition(i + 1, 0)),
                 },
             }));

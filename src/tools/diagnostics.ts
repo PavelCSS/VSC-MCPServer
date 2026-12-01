@@ -7,7 +7,7 @@ import {
     diagnosticSeverityToString,
     DiagnosticInfo,
 } from '../adapters/vscodeAdapter';
-import { resolveScopeFolder } from './scope';
+import { resolveScopeFolderOrDefault } from './scope';
 
 const SEVERITIES = ['Error', 'Warning', 'Information', 'Hint'] as const;
 const DIAGNOSTICS_WAIT_MS = 3000;
@@ -43,11 +43,11 @@ export const diagnosticsSchema = z.object({
     uri: z
         .string()
         .optional()
-        .describe('File URI or path. If omitted, returns all workspace diagnostics'),
+        .describe('File URI or path. If omitted, returns diagnostics of one workspace folder'),
     workspacePath: z
         .string()
         .optional()
-        .describe('Without uri, restrict diagnostics to the workspace folder containing this path'),
+        .describe('Without uri, workspace folder to report; pass the session cwd. Defaults to the focused folder'),
     severityFilter: z
         .array(z.preprocess(normalizeSeverity, z.enum(SEVERITIES)))
         .optional()
@@ -94,7 +94,7 @@ export async function getDiagnostics(params: z.infer<typeof diagnosticsSchema>):
     } else {
         diagnosticEntries = scopeDiagnosticEntries(
             vscode.languages.getDiagnostics(),
-            resolveScopeFolder(params.workspacePath)?.uri.fsPath
+            resolveScopeFolderOrDefault(params.workspacePath)?.uri.fsPath
         );
     }
 

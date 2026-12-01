@@ -2,7 +2,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { z } from 'zod';
 import { runWithWarmup } from './warmup';
-import { resolveScopeFolder } from './scope';
+import { resolveScopeFolderOrDefault } from './scope';
 import { rangeToJSON, symbolKindToString, Range } from '../adapters/vscodeAdapter';
 
 export const workspaceSymbolsSchema = z.object({
@@ -11,7 +11,7 @@ export const workspaceSymbolsSchema = z.object({
     workspacePath: z
         .string()
         .optional()
-        .describe('Restrict results to the workspace folder containing this path'),
+        .describe('Workspace folder to search; pass the session cwd. Defaults to the focused folder'),
 });
 
 export interface WorkspaceSymbol {
@@ -25,6 +25,7 @@ export interface WorkspaceSymbol {
 export async function getWorkspaceSymbols(
     params: z.infer<typeof workspaceSymbolsSchema>
 ): Promise<{ symbols: WorkspaceSymbol[]; totalCount: number }> {
+    const scope = resolveScopeFolderOrDefault(params.workspacePath);
     const { result: all } = await runWithWarmup(
         () =>
             vscode.commands.executeCommand<vscode.SymbolInformation[]>(
@@ -32,9 +33,8 @@ export async function getWorkspaceSymbols(
                 params.query
             ),
         (r) => !r || r.length === 0,
-        { workspacePath: params.workspacePath }
+        { workspacePath: scope?.uri.fsPath }
     );
-    const scope = resolveScopeFolder(params.workspacePath);
     const symbols = scope
         ? all?.filter((s) => s.location.uri.fsPath.startsWith(scope.uri.fsPath + path.sep))
         : all;

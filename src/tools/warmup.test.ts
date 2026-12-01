@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('vscode', async () => {
     const { mockVscode } = await import('../test/helpers/mockVscode');
@@ -7,27 +7,18 @@ vi.mock('vscode', async () => {
 
 import type * as vscode from 'vscode';
 import {
-    selectProjectDirs,
     findNearestProjectDir,
     runWithWarmup,
     selectWarmFolder,
     hoverIsLoading,
     LOADING_WARNING,
     WarmupDeps,
+    warmUpWorkspace,
+    resetWarmupState,
 } from './warmup';
+import { mockVscode, resetMocks, MockUri } from '../test/helpers/mockVscode';
 import { matchFolder } from './scope';
 import { normalizeSeverity, scopeDiagnosticEntries } from './diagnostics';
-
-describe('selectProjectDirs', () => {
-    it('should dedupe, sort and cap project dirs', () => {
-        const dirs = selectProjectDirs(['/w/b/tsconfig.json', '/w/a/tsconfig.json', '/w/b/tsconfig.json'], 2);
-        expect(dirs).toEqual(['/w/a', '/w/b']);
-        expect(selectProjectDirs(['/w/c/tsconfig.json', '/w/a/tsconfig.json', '/w/b/tsconfig.json'], 2)).toEqual([
-            '/w/a',
-            '/w/b',
-        ]);
-    });
-});
 
 describe('findNearestProjectDir', () => {
     const has = (set: string[]) => async (p: string) => set.includes(p);
@@ -174,5 +165,37 @@ describe('scopeDiagnosticEntries', () => {
 
     it('should keep all entries without a folder', () => {
         expect(scopeDiagnosticEntries(entries, undefined)).toHaveLength(3);
+    });
+});
+
+describe('warmUpWorkspace root project', () => {
+    const folder = { uri: MockUri.file('/w/app'), name: 'app' };
+    const fs = mockVscode.workspace.fs as Record<string, unknown>;
+
+    beforeEach(() => {
+        resetMocks();
+        resetWarmupState();
+        mockVscode.workspace.workspaceFolders = [folder];
+    });
+
+    it('should open one root source of the folder when tsconfig exists', async () => {
+        fs.stat = vi.fn().mockResolvedValue({});
+        const source = MockUri.file('/w/app/index.ts');
+        mockVscode.workspace.findFiles.mockResolvedValue([source]);
+
+        expect(await warmUpWorkspace({ workspacePath: '/w/app' })).toBe(true);
+        expect(mockVscode.workspace.findFiles).toHaveBeenCalledWith(
+            expect.objectContaining({ base: folder, pattern: '*.{ts,tsx}' }),
+            expect.stringContaining('*.d.ts'),
+            1
+        );
+        expect(mockVscode.workspace.openTextDocument).toHaveBeenCalledWith(source);
+    });
+
+    it('should not scan folders without tsconfig', async () => {
+        fs.stat = vi.fn().mockRejectedValue(new Error('missing'));
+
+        expect(await warmUpWorkspace({ workspacePath: '/w/app' })).toBe(false);
+        expect(mockVscode.workspace.findFiles).not.toHaveBeenCalled();
     });
 });
