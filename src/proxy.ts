@@ -6,7 +6,11 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const MCP_PROTOCOL_VERSION = '2024-11-05';
-const REQUEST_TIMEOUT_MS = 15_000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 90_000;
+export const resolveRequestTimeout = (raw: string | undefined = process.env.VSC_MCP_REQUEST_TIMEOUT_MS): number => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : DEFAULT_REQUEST_TIMEOUT_MS;
+};
 
 export type JsonRpcId = string | number | null;
 
@@ -183,7 +187,7 @@ const forwardToWindow = (port: number, req: JsonRpcRequest): Promise<JsonRpcResp
                     'Content-Type': 'application/json',
                     'Content-Length': Buffer.byteLength(body),
                 },
-                timeout: REQUEST_TIMEOUT_MS,
+                timeout: resolveRequestTimeout(),
             },
             (res) => {
                 const chunks: Buffer[] = [];

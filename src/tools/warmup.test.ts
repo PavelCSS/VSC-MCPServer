@@ -8,6 +8,7 @@ vi.mock('vscode', async () => {
 import type * as vscode from 'vscode';
 import {
     selectProjectDirs,
+    findNearestProjectDir,
     runWithWarmup,
     selectWarmFolder,
     hoverIsLoading,
@@ -25,6 +26,20 @@ describe('selectProjectDirs', () => {
             '/w/a',
             '/w/b',
         ]);
+    });
+});
+
+describe('findNearestProjectDir', () => {
+    const has = (set: string[]) => async (p: string) => set.includes(p);
+
+    it('should return the nearest tsconfig dir above the file', async () => {
+        const exists = has(['/w/tsconfig.json', '/w/pkg/tsconfig.json']);
+        expect(await findNearestProjectDir('/w/pkg/src/a.ts', '/w', exists)).toBe('/w/pkg');
+        expect(await findNearestProjectDir('/w/other/a.ts', '/w', exists)).toBe('/w');
+    });
+
+    it('should stop at the folder root', async () => {
+        expect(await findNearestProjectDir('/w/pkg/a.ts', '/w/pkg', has(['/w/tsconfig.json']))).toBeUndefined();
     });
 });
 
@@ -89,10 +104,11 @@ describe('runWithWarmup', () => {
         expect(fn).toHaveBeenCalledTimes(1);
     });
 
-    it('should retry a non-empty result when the document was freshly opened', async () => {
-        const fn = vi.fn().mockResolvedValueOnce([1]).mockResolvedValueOnce([1, 2, 3]);
-        const out = await runWithWarmup(fn, empty, target, make({ takeFresh: () => true }));
-        expect(out).toEqual({ result: [1, 2, 3] });
+    it('should not rerun a non-empty result flagged only as fresh or warmed', async () => {
+        const fn = vi.fn().mockResolvedValue([1]);
+        const out = await runWithWarmup(fn, empty, target, make({ takeFresh: () => true, warm: async () => true }));
+        expect(out).toEqual({ result: [1] });
+        expect(fn).toHaveBeenCalledTimes(1);
     });
 
     it('should poll until loading ends, then retry without a warning', async () => {

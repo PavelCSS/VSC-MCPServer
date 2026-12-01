@@ -53,6 +53,46 @@ export function resetWarmupState(): void {
     warmedFolders.clear();
 }
 
+export async function findNearestProjectDir(
+    filePath: string,
+    rootPath: string,
+    exists: (p: string) => Promise<boolean>
+): Promise<string | undefined> {
+    let dir = path.dirname(filePath);
+    for (;;) {
+        if (await exists(path.join(dir, 'tsconfig.json'))) {
+            return dir;
+        }
+        if (dir === rootPath || !dir.startsWith(rootPath)) {
+            return undefined;
+        }
+        const parent = path.dirname(dir);
+        if (parent === dir) {
+            return undefined;
+        }
+        dir = parent;
+    }
+}
+
+const fileExists = async (p: string): Promise<boolean> => {
+    try {
+        await vscode.workspace.fs.stat(vscode.Uri.file(p));
+        return true;
+    } catch {
+        return false;
+    }
+};
+
+async function warmProject(uri: vscode.Uri): Promise<boolean> {
+    try {
+        await vscode.workspace.openTextDocument(uri);
+        noteOpened(uri.toString(), false);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 async function warmFolder(folder: vscode.WorkspaceFolder, deadline: number): Promise<boolean> {
     const configs = await vscode.workspace.findFiles(
         new vscode.RelativePattern(folder, '**/tsconfig.json'),
@@ -91,12 +131,23 @@ export async function warmUpWorkspace(target: WarmupTarget = {}): Promise<boolea
     if (!match) {
         return false;
     }
-    const key = match.folder.uri.toString();
+    let projectDir: string | undefined;
+    if (target.uri) {
+        try {
+            projectDir = await findNearestProjectDir(target.uri.fsPath, match.folder.uri.fsPath, fileExists);
+        } catch {
+            projectDir = undefined;
+        }
+    }
+    const key = projectDir ?? match.folder.uri.toString();
     if (warmedFolders.has(key)) {
         return false;
     }
     warmedFolders.add(key);
     try {
+        if (target.uri) {
+            return projectDir ? await warmProject(target.uri) : false;
+        }
         return await warmFolder(match.folder, Date.now() + TIME_BUDGET_MS);
     } catch {
         return false;
@@ -163,8 +214,7 @@ export async function runWithWarmup<T>(
         return { result };
     }
 
-    const suspicious = isEmpty(first) || warmed || fresh;
-    if (!suspicious) {
+    if (!isEmpty(first)) {
         return { result: first };
     }
     const wasLoading = await deps.isLoading(target);
@@ -179,4 +229,13 @@ export async function runWithWarmup<T>(
     const result = await fn();
     const stillLoading = await deps.isLoading(target);
     return stillLoading ? { result, warning: LOADING_WARNING } : { result };
+}
+
+export function warmFocusedFolder(): void {
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const active = vscode.window.activeTextEditor?.document.uri;
+    const folder = (active && vscode.workspace.getWorkspaceFolder(active)) || folders[0];
+    if (folder) {
+        void warmUpWorkspace({ workspacePath: folder.uri.fsPath });
+    }
 }

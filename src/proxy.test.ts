@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coerceArgs, handleProxyRpc } from './proxy';
+import { coerceArgs, handleProxyRpc, resolveRequestTimeout } from './proxy';
 import { createServer } from 'node:http';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -139,5 +139,14 @@ describe('tool allowlist', () => {
             },
         });
         expect(hits).toBe(0);
+    });
+});
+
+describe('resolveRequestTimeout', () => {
+    it('should default to 90s and accept a valid override', () => {
+        expect(resolveRequestTimeout(undefined)).toBe(90_000);
+        expect(resolveRequestTimeout('bad')).toBe(90_000);
+        expect(resolveRequestTimeout('0')).toBe(90_000);
+        expect(resolveRequestTimeout('120000')).toBe(120_000);
     });
 });

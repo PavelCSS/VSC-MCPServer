@@ -3,6 +3,7 @@ import { MCPServer } from './server';
 import { getConfiguration, onConfigurationChanged, MCPServerConfig } from './config/settings';
 import { MCPUriHandler } from './handlers/uriHandler';
 import { getAllTools } from './tools';
+import { warmFocusedFolder } from './tools/warmup';
 import { WindowRegistry } from './registry/windowRegistry';
 import {
     buildMcpProxyEntry,
@@ -94,6 +95,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     } else {
         updateStatusBar(false);
     }
+
+    warmFocusedFolder();
 
     log('MCP Server extension activated');
 }
