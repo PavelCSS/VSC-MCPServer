@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { z } from 'zod';
 import { runWithWarmup } from './warmup';
 import { rangeToJSON, ensureDocumentOpen } from '../adapters/vscodeAdapter';
+import { saveParam, saveDocuments } from './saveDocuments';
 
 export const renameSymbolSchema = z.object({
     uri: z.string().describe('File URI or absolute file path'),
@@ -12,6 +13,7 @@ export const renameSymbolSchema = z.object({
         .boolean()
         .optional()
         .describe('Preview changes without applying them (default: false)'),
+    save: saveParam,
 });
 
 export interface FileEdit {
@@ -29,7 +31,7 @@ export interface FileEdit {
 
 export async function renameSymbol(
     params: z.infer<typeof renameSymbolSchema>
-): Promise<{ success: boolean; changes?: FileEdit[]; message?: string; warning?: string }> {
+): Promise<{ success: boolean; changes?: FileEdit[]; saved?: string[]; message?: string; warning?: string }> {
     // Handle both file:// URIs and plain paths
     let uri: vscode.Uri;
     if (params.uri.startsWith('file://')) {
@@ -108,9 +110,12 @@ export async function renameSymbol(
     const applied = await vscode.workspace.applyEdit(workspaceEdit);
 
     if (applied) {
+        const saved =
+            params.save === false ? undefined : await saveDocuments(entries.map(([u]) => u));
         return {
             success: true,
             changes: fileEdits,
+            ...(saved ? { saved } : {}),
             message: `Successfully renamed symbol in ${fileEdits.length} file(s) with ${totalEdits} change(s)`,
             ...warn,
         };

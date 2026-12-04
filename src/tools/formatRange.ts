@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { z } from 'zod';
 import { rangeToJSON, ensureDocumentOpen } from '../adapters/vscodeAdapter';
+import { saveParam, saveDocuments } from './saveDocuments';
 
 export const formatRangeSchema = z.object({
     uri: z.string().describe('File URI or absolute file path'),
@@ -12,6 +13,7 @@ export const formatRangeSchema = z.object({
         .boolean()
         .optional()
         .describe('Preview changes without applying them (default: false)'),
+    save: saveParam,
 });
 
 export interface TextEdit {
@@ -26,7 +28,7 @@ export interface TextEdit {
 
 export async function formatRange(
     params: z.infer<typeof formatRangeSchema>
-): Promise<{ success: boolean; edits?: TextEdit[]; message?: string }> {
+): Promise<{ success: boolean; edits?: TextEdit[]; saved?: string[]; message?: string }> {
     // Handle both file:// URIs and plain paths
     let uri: vscode.Uri;
     if (params.uri.startsWith('file://')) {
@@ -81,8 +83,10 @@ export async function formatRange(
     const applied = await vscode.workspace.applyEdit(workspaceEdit);
 
     if (applied) {
+        const saved = params.save === false ? undefined : await saveDocuments([uri]);
         return {
             success: true,
+            ...(saved ? { saved } : {}),
             edits: textEdits,
             message: `Successfully formatted range with ${edits.length} change(s)`,
         };

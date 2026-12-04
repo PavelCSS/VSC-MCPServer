@@ -40,6 +40,8 @@ export class MockTextDocument {
         private content: string
     ) {}
 
+    save = vi.fn().mockResolvedValue(true);
+
     getText(): string {
         return this.content;
     }
@@ -225,6 +227,10 @@ export class MockSemanticTokensLegend {
     ) {}
 }
 
+function defaultOpenTextDocument(uri: MockUri) {
+    return Promise.resolve(new MockTextDocument(uri, 'typescript', 1, ''));
+}
+
 export const mockVscode = {
     Position: MockPosition,
     Range: MockRange,
@@ -349,9 +355,7 @@ export const mockVscode = {
     },
 
     workspace: {
-        openTextDocument: vi.fn().mockImplementation((uri: MockUri) => {
-            return Promise.resolve(new MockTextDocument(uri, 'typescript', 1, ''));
-        }),
+        openTextDocument: vi.fn().mockImplementation(defaultOpenTextDocument),
         applyEdit: vi.fn().mockResolvedValue(true),
         workspaceFolders: [{ uri: MockUri.file('/test/workspace'), name: 'test-workspace' }],
         findFiles: vi.fn(),
@@ -379,4 +383,5 @@ export const mockVscode = {
  */
 export function resetMocks() {
     vi.clearAllMocks();
+    mockVscode.workspace.openTextDocument.mockReset().mockImplementation(defaultOpenTextDocument);
 }

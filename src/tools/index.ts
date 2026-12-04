@@ -299,35 +299,35 @@ registerTool(
 // Write operation tools
 registerTool(
     'format_document',
-    'Format a document using the configured formatter (supports dry-run)',
+    'Format a document using the configured formatter and save it (supports dry-run, save=false to skip saving)',
     formatDocumentSchema,
     formatDocument as (params: Record<string, unknown>) => Promise<unknown>
 );
 
 registerTool(
     'format_range',
-    'Format a specific range in a document (supports dry-run)',
+    'Format a specific range in a document and save it (supports dry-run, save=false to skip saving)',
     formatRangeSchema,
     formatRange as (params: Record<string, unknown>) => Promise<unknown>
 );
 
 registerTool(
     'organize_imports',
-    'Organize and sort import statements in a document (supports dry-run)',
+    'Organize and sort import statements in a document and save it (supports dry-run, save=false to skip saving)',
     organizeImportsSchema,
     organizeImports as (params: Record<string, unknown>) => Promise<unknown>
 );
 
 registerTool(
     'rename_symbol',
-    'Rename a symbol across all references in the workspace (supports dry-run)',
+    'Rename a symbol across all references in the workspace and save changed files (supports dry-run, save=false to skip saving)',
     renameSymbolSchema,
     renameSymbol as (params: Record<string, unknown>) => Promise<unknown>
 );
 
 registerTool(
     'apply_code_action',
-    'Apply a specific code action (quick fix or refactoring) by title (supports dry-run)',
+    'Apply a specific code action (quick fix or refactoring) by title and save changed files (supports dry-run, save=false to skip saving)',
     applyCodeActionSchema,
     applyCodeAction as (params: Record<string, unknown>) => Promise<unknown>
 );

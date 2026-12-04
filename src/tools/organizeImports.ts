@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { z } from 'zod';
 import { rangeToJSON, ensureDocumentOpen } from '../adapters/vscodeAdapter';
+import { saveParam, saveDocuments } from './saveDocuments';
 
 export const organizeImportsSchema = z.object({
     uri: z.string().describe('File URI or absolute file path'),
@@ -8,6 +9,7 @@ export const organizeImportsSchema = z.object({
         .boolean()
         .optional()
         .describe('Preview changes without applying them (default: false)'),
+    save: saveParam,
 });
 
 export interface TextEdit {
@@ -24,7 +26,7 @@ const ORGANIZE_IMPORTS_RESOLVE_COUNT = 10;
 
 export async function organizeImports(
     params: z.infer<typeof organizeImportsSchema>
-): Promise<{ success: boolean; edits?: TextEdit[]; message?: string }> {
+): Promise<{ success: boolean; edits?: TextEdit[]; saved?: string[]; message?: string }> {
     // Handle both file:// URIs and plain paths
     let uri: vscode.Uri;
     if (params.uri.startsWith('file://')) {
@@ -106,8 +108,10 @@ export async function organizeImports(
     const applied = await vscode.workspace.applyEdit(workspaceEdit);
 
     if (applied) {
+        const saved = params.save === false ? undefined : await saveDocuments(workspaceEdit.entries().map(([u]) => u));
         return {
             success: true,
+            ...(saved ? { saved } : {}),
             edits: allEdits,
             message: `Successfully organized imports with ${allEdits.length} change(s)`,
         };

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { z } from 'zod';
 import { rangeToJSON, ensureDocumentOpen } from '../adapters/vscodeAdapter';
+import { saveParam, saveDocuments } from './saveDocuments';
 
 export const applyCodeActionSchema = z.object({
     uri: z.string().describe('File URI or absolute file path'),
@@ -19,6 +20,7 @@ export const applyCodeActionSchema = z.object({
         .boolean()
         .optional()
         .describe('Preview changes without applying them (default: false)'),
+    save: saveParam,
 });
 
 export interface FileEdit {
@@ -36,7 +38,7 @@ export interface FileEdit {
 
 export async function applyCodeAction(
     params: z.infer<typeof applyCodeActionSchema>
-): Promise<{ success: boolean; changes?: FileEdit[]; message?: string }> {
+): Promise<{ success: boolean; changes?: FileEdit[]; saved?: string[]; message?: string }> {
     // Handle both file:// URIs and plain paths
     let uri: vscode.Uri;
     if (params.uri.startsWith('file://')) {
@@ -149,9 +151,14 @@ export async function applyCodeAction(
                 );
             }
 
+            const saved =
+                params.save === false
+                    ? undefined
+                    : await saveDocuments(entries.map(([u]) => u));
             return {
                 success: true,
                 changes: fileEdits,
+                ...(saved ? { saved } : {}),
                 message: `Successfully applied code action in ${fileEdits.length} file(s) with ${totalEdits} change(s)`,
             };
         } else {
