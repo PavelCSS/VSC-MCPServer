@@ -2,7 +2,7 @@
   "name": "VSC-MCPServer",
   "displayName": "VSC as MCP",
   "description": "Exposes VSCode's semantic code understanding capabilities via MCP",
-  "version": "2099.0.7",
+  "version": "2099.0.9",
   "publisher": "CodingWithCalvin",
   "license": "SEE LICENSE IN LICENSE",
   "icon": "resources/icon.png",
@@ -102,7 +102,7 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "test:integration": "npm run build && node ./out/test/runIntegrationTests.js",
-    "package": "npm run build && npm run lint && mkdir -p releases && npx --yes @vscode/vsce package --no-yarn --skip-license --out releases/",
+    "package": "npm run build && npm run lint && mkdir -p releases && rm -f releases/*.vsix && npx --yes @vscode/vsce package --no-yarn --skip-license --out releases/",
     "sync:plugin": "npm version patch --no-git-tag-version && npm run install:local && node scripts/sync-plugin.js"
   },
   "dependencies": {
